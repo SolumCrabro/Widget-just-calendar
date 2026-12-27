@@ -619,6 +619,107 @@ private fun MultiDayVerticalWidget(
     val dayNotes = state.notes.filter { it.date == state.selectedDate.toString() }
     val doneCount = dayNotes.count { it.done }
 
+    val minSplitHeight = if (weekCount == 1) 210.dp else 260.dp
+    if (LocalSize.current.height < minSplitHeight) {
+        val visibleNotes = Note.sortForDisplay(
+            dayNotes.filter { state.filter == Note.CATEGORY_ALL || it.category == state.filter }
+        )
+        val dayHolidays = state.holidays[state.selectedDate].orEmpty()
+        val dayEvents = state.deviceEvents.filter { it.date == state.selectedDate }
+
+        LazyColumn(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(ImageProvider(p.bgRes))
+                .padding(12.dp)
+        ) {
+            item {
+                WidgetMultiWeekCalendar(
+                    context = context,
+                    state = state,
+                    weekCount = weekCount,
+                    doneCount = doneCount,
+                    totalCount = dayNotes.size,
+                    ru = ru
+                )
+            }
+            item {
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                        .height(1.dp)
+                        .background(ColorProvider(p.divider))
+                ) {}
+            }
+            item {
+                Text(
+                    text = "${dayPrefix(state.selectedDate, ru)} • ЗАМЕТКИ И ДЕЛА",
+                    style = TextStyle(
+                        color = ColorProvider(p.textPrimary),
+                        fontSize = state.fs(12f),
+                        fontWeight = FontWeight.Bold
+                    ),
+                    maxLines = 1,
+                    modifier = GlanceModifier
+                        .padding(bottom = 4.dp)
+                        .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                )
+            }
+            if (dayHolidays.isEmpty() && visibleNotes.isEmpty() && dayEvents.isEmpty()) {
+                item {
+                    Text(
+                        text = "Заметок нет",
+                        style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(11f)),
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                            .padding(vertical = 4.dp)
+                    )
+                }
+            }
+            items(dayHolidays, itemId = { it.hashCode().toLong() }) { holiday ->
+                Text(
+                    text = "★ $holiday",
+                    style = TextStyle(
+                        color = ColorProvider(p.accent),
+                        fontSize = state.fs(11f),
+                        fontWeight = FontWeight.Medium
+                    ),
+                    maxLines = 1,
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                )
+            }
+            items(visibleNotes, itemId = { it.id }) { note ->
+                WidgetNoteItem(note = note, state = state, compact = true)
+            }
+            items(dayEvents, itemId = { it.id xor 0x333333L }) { event ->
+                Text(
+                    text = "◦ ${if (event.time != null) "${event.title} (${event.time})" else event.title}",
+                    style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(11f)),
+                    maxLines = 1,
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                        .padding(vertical = 2.dp)
+                )
+            }
+            item {
+                Box(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+                    WidgetBottomBar(
+                        context = context,
+                        state = state,
+                        compact = false,
+                        stacked = LocalSize.current.width < 320.dp
+                    )
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
