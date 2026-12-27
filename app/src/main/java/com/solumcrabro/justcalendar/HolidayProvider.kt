@@ -7,6 +7,36 @@ import java.util.TimeZone
 
 object HolidayProvider {
 
+    private val RUSSIAN_TIMEZONES = setOf(
+        "Europe/Kaliningrad",
+        "Europe/Moscow",
+        "Europe/Kirov",
+        "Europe/Volgograd",
+        "Europe/Astrakhan",
+        "Europe/Saratov",
+        "Europe/Ulyanovsk",
+        "Europe/Samara",
+        "Asia/Yekaterinburg",
+        "Asia/Omsk",
+        "Asia/Novosibirsk",
+        "Asia/Barnaul",
+        "Asia/Tomsk",
+        "Asia/Novokuznetsk",
+        "Asia/Krasnoyarsk",
+        "Asia/Irkutsk",
+        "Asia/Chita",
+        "Asia/Yakutsk",
+        "Asia/Khandyga",
+        "Asia/Vladivostok",
+        "Asia/Ust-Nera",
+        "Asia/Magadan",
+        "Asia/Sakhalin",
+        "Asia/Srednekolymsk",
+        "Asia/Kamchatka",
+        "Asia/Anadyr",
+        "W-SU"
+    )
+
     fun detectRegion(): HolidayRegion {
         val country = Locale.getDefault().country.uppercase(Locale.US)
         if (country == "BY") return HolidayRegion.BY
@@ -15,15 +45,7 @@ object HolidayProvider {
         val tz = TimeZone.getDefault().id
         return when {
             tz.equals("Europe/Minsk", ignoreCase = true) -> HolidayRegion.BY
-            tz.startsWith("Europe/Moscow", ignoreCase = true) ||
-                tz.startsWith("Europe/Samara", ignoreCase = true) ||
-                tz.startsWith("Europe/Kaliningrad", ignoreCase = true) ||
-                tz.startsWith("Asia/Yekaterinburg", ignoreCase = true) ||
-                tz.startsWith("Asia/Novosibirsk", ignoreCase = true) ||
-                tz.startsWith("Asia/Krasnoyarsk", ignoreCase = true) ||
-                tz.startsWith("Asia/Irkutsk", ignoreCase = true) ||
-                tz.startsWith("Asia/Yakutsk", ignoreCase = true) ||
-                tz.startsWith("Asia/Vladivostok", ignoreCase = true) -> HolidayRegion.RU
+            RUSSIAN_TIMEZONES.any { it.equals(tz, ignoreCase = true) } -> HolidayRegion.RU
             else -> HolidayRegion.BY
         }
     }
