@@ -315,8 +315,9 @@ private fun CompactHorizontalWidget(
     val stripStart = if (dayCount >= 7) {
         monday
     } else {
-        if (state.selectedDate.dayOfWeek.value <= 5) monday else monday.plusDays(2)
+        state.selectedDate.minusDays((dayCount / 2).toLong())
     }
+    val stepDays = if (dayCount >= 7) 7L else dayCount.toLong()
     val stripDays = (0 until dayCount).map { stripStart.plusDays(it.toLong()) }
 
     Row(
@@ -366,7 +367,7 @@ private fun CompactHorizontalWidget(
                         .clickable(
                             actionRunCallback<SelectDateAction>(
                                 actionParametersOf(
-                                    PARAM_DATE to state.selectedDate.minusWeeks(1).toString()
+                                    PARAM_DATE to state.selectedDate.minusDays(stepDays).toString()
                                 )
                             )
                         )
@@ -383,7 +384,7 @@ private fun CompactHorizontalWidget(
                         .clickable(
                             actionRunCallback<SelectDateAction>(
                                 actionParametersOf(
-                                    PARAM_DATE to state.selectedDate.plusWeeks(1).toString()
+                                    PARAM_DATE to state.selectedDate.plusDays(stepDays).toString()
                                 )
                             )
                         )
