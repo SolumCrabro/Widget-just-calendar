@@ -148,21 +148,23 @@ object NoteStore {
 
     fun exportAllNotesToDeviceCalendar(context: Context, calendarId: Long): Int {
         if (calendarId <= 0L || !DeviceCalendarSync.hasWritePermission(context)) return 0
-        val current = load(context)
-        var exportedCount = 0
-        val updated = current.map { note ->
+        val snapshot = load(context)
+        val exportedIds = mutableMapOf<Long, Long>()
+        snapshot.forEach { note ->
             val eventId = DeviceCalendarSync.upsertEvent(context, note, calendarId)
             if (eventId != null && eventId > 0L) {
-                exportedCount += 1
-                note.copy(calendarEventId = eventId)
-            } else {
-                note
+                exportedIds[note.id] = eventId
             }
         }
-        if (exportedCount > 0) {
-            save(context, updated)
+        if (exportedIds.isNotEmpty()) {
+            val latest = load(context)
+            val merged = latest.map { note ->
+                val newEventId = exportedIds[note.id]
+                if (newEventId != null) note.copy(calendarEventId = newEventId) else note
+            }
+            save(context, merged)
         }
-        return exportedCount
+        return exportedIds.size
     }
 
     fun observeNotes(context: Context): Flow<List<Note>> = callbackFlow {
