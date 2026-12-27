@@ -398,7 +398,8 @@ private fun CalendarScreen(
                                 NoteStore.saveWidgetDate(context, today)
                                 CalendarWidgetProvider.updateAll(context)
                             },
-                            onOpenSettings = { showSettings = true }
+                            onOpenSettings = { showSettings = true },
+                            compactHeader = isNarrowWidth
                         )
 
                         Box(
@@ -547,7 +548,8 @@ private fun CalendarPanel(
     onNextMonth: () -> Unit,
     onSelectDate: (LocalDate) -> Unit,
     onJumpToday: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    compactHeader: Boolean = false
 ) {
     val palette = LocalCalendarPalette.current
     val ruLocale = remember { Locale("ru") }
@@ -564,64 +566,129 @@ private fun CalendarPanel(
     }
 
     Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = monthTitle,
-                color = palette.textPrimary,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-
-            IconButton(onClick = onPrevMonth, modifier = Modifier.size(30.dp)) {
-                Icon(
-                    Icons.Rounded.ChevronLeft,
-                    contentDescription = "Предыдущий месяц",
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            IconButton(onClick = onNextMonth, modifier = Modifier.size(30.dp)) {
-                Icon(
-                    Icons.Rounded.ChevronRight,
-                    contentDescription = "Следующий месяц",
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Spacer(Modifier.width(4.dp))
-
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = palette.pillBg,
-                border = BorderStroke(1.dp, palette.pillBorder),
-                modifier = Modifier.clickable { onJumpToday() }
+        if (compactHeader) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = selectedDayPill,
-                    color = palette.textSecondary,
-                    fontSize = 12.sp,
+                    text = monthTitle,
+                    color = palette.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.3.sp,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Настройки",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
-
-            Spacer(Modifier.width(4.dp))
-
-            IconButton(onClick = onOpenSettings, modifier = Modifier.size(30.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Настройки",
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(19.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onPrevMonth, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.Rounded.ChevronLeft,
+                        contentDescription = "Предыдущий месяц",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onNextMonth, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = "Следующий месяц",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = palette.pillBg,
+                    border = BorderStroke(1.dp, palette.pillBorder),
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clickable { onJumpToday() }
+                ) {
+                    Text(
+                        text = selectedDayPill,
+                        color = palette.textSecondary,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = monthTitle,
+                    color = palette.textPrimary,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+
+                IconButton(onClick = onPrevMonth, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        Icons.Rounded.ChevronLeft,
+                        contentDescription = "Предыдущий месяц",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onNextMonth, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        Icons.Rounded.ChevronRight,
+                        contentDescription = "Следующий месяц",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(4.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = palette.pillBg,
+                    border = BorderStroke(1.dp, palette.pillBorder),
+                    modifier = Modifier.clickable { onJumpToday() }
+                ) {
+                    Text(
+                        text = selectedDayPill,
+                        color = palette.textSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(4.dp))
+
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Настройки",
+                        tint = palette.textSecondary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
             }
         }
 
