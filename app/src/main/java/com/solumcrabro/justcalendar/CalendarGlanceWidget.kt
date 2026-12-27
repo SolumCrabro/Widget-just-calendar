@@ -556,44 +556,55 @@ private fun CompactHorizontalWidget(
                     )
                 }
             } else {
-                LazyColumn(
+                Box(
                     modifier = GlanceModifier
                         .defaultWeight()
                         .fillMaxWidth()
+                        .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
                 ) {
-                    items(dayHolidays, itemId = { it.hashCode().toLong() }) { holiday ->
-                        Text(
-                            text = "★ $holiday",
-                            style = TextStyle(
-                                color = ColorProvider(p.accent),
-                                fontSize = state.fs(10.5f),
-                                fontWeight = FontWeight.Medium
-                            ),
-                            maxLines = 1,
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
-                                .padding(bottom = 2.dp)
-                        )
-                    }
-                    items(visibleNotes, itemId = { it.id }) { note ->
-                        Column(modifier = GlanceModifier.fillMaxWidth()) {
-                            WidgetNoteItem(note = note, state = state, compact = true)
-                            if (!note.done && note.isImportant) {
-                                Spacer(GlanceModifier.height(3.dp))
+                    LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                        items(dayHolidays, itemId = { it.hashCode().toLong() }) { holiday ->
+                            Text(
+                                text = "★ $holiday",
+                                style = TextStyle(
+                                    color = ColorProvider(p.accent),
+                                    fontSize = state.fs(10.5f),
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                maxLines = 1,
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                                    .padding(bottom = 2.dp)
+                            )
+                        }
+                        items(visibleNotes, itemId = { it.id }) { note ->
+                            Column(modifier = GlanceModifier.fillMaxWidth()) {
+                                WidgetNoteItem(note = note, state = state, compact = true)
+                                if (!note.done && note.isImportant) {
+                                    Spacer(GlanceModifier.height(3.dp))
+                                }
                             }
                         }
-                    }
-                    items(dayEvents, itemId = { it.id xor 0x333333L }) { event ->
-                        Text(
-                            text = "◦ ${if (event.time != null) "${event.title} (${event.time})" else event.title}",
-                            style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(10.5f)),
-                            maxLines = 1,
-                            modifier = GlanceModifier
-                                .fillMaxWidth()
-                                .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
-                                .padding(vertical = 2.dp)
-                        )
+                        items(dayEvents, itemId = { it.id xor 0x333333L }) { event ->
+                            Text(
+                                text = "◦ ${if (event.time != null) "${event.title} (${event.time})" else event.title}",
+                                style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(10.5f)),
+                                maxLines = 1,
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                                    .padding(vertical = 2.dp)
+                            )
+                        }
+                        item {
+                            Box(
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                            ) {}
+                        }
                     }
                 }
             }
