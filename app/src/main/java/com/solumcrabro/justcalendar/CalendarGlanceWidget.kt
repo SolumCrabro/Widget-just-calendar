@@ -1044,14 +1044,11 @@ private fun WidgetMultiWeekCalendar(
     val columns = daysPerRow.coerceIn(5, 7)
     val startMonday = state.selectedDate.with(DayOfWeek.MONDAY)
     val startDay = if (weekCount == 1 && columns < 7) {
-        if (state.selectedDate.dayOfWeek.value <= columns) {
-            startMonday
-        } else {
-            startMonday.plusDays((7 - columns).toLong())
-        }
+        state.selectedDate.minusDays((columns / 2).toLong())
     } else {
         startMonday
     }
+    val stepDays = if (weekCount == 1 && columns < 7) columns.toLong() else weekCount * 7L
     val allDows = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     val monthTitle = state.selectedDate
         .format(DateTimeFormatter.ofPattern("LLLL yyyy", ru))
@@ -1089,7 +1086,7 @@ private fun WidgetMultiWeekCalendar(
                     .clickable(
                         actionRunCallback<SelectDateAction>(
                             actionParametersOf(
-                                PARAM_DATE to state.selectedDate.minusWeeks(weekCount.toLong()).toString()
+                                PARAM_DATE to state.selectedDate.minusDays(stepDays).toString()
                             )
                         )
                     )
@@ -1106,7 +1103,7 @@ private fun WidgetMultiWeekCalendar(
                     .clickable(
                         actionRunCallback<SelectDateAction>(
                             actionParametersOf(
-                                PARAM_DATE to state.selectedDate.plusWeeks(weekCount.toLong()).toString()
+                                PARAM_DATE to state.selectedDate.plusDays(stepDays).toString()
                             )
                         )
                     )
