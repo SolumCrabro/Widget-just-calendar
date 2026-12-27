@@ -1,20 +1,129 @@
 # Just Calendar
 
-Android calendar and notes app with a home-screen widget.
+Минималистичный Android-календарь с заметками, делами, напоминаниями и адаптивным интерактивным виджетом для рабочего стола.
 
-## Stack
-- Kotlin
-- Jetpack Compose + Material 3
-- Android AppWidget / RemoteViews
-- SharedPreferences for lightweight local note storage
+![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
+![Glance](https://img.shields.io/badge/Widget-Jetpack%20Glance-4285F4)
 
-## Features
-- Monthly calendar with previous/next navigation
-- Select a date and view its notes
-- Add notes, mark them complete, and delete them
-- Orange-accented dark interface inspired by the project reference
-- Home-screen widget showing the current month and saved notes
+---
 
-## Build
-Open this repository in Android Studio and run the `:app` configuration.
-Minimum Android version: 8.0 (API 26).
+## Скриншоты
+
+### Приложение и настройки
+
+<table>
+  <tr>
+    <td align="center"><b>Тёмная тема</b></td>
+    <td align="center"><b>Светлая тема</b></td>
+    <td align="center"><b>Настройки</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/app-dark.png" width="240" alt="Приложение — тёмная тема" /></td>
+    <td align="center"><img src="docs/screenshots/app-light.png" width="240" alt="Приложение — светлая тема" /></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="240" alt="Настройки приложения" /></td>
+  </tr>
+</table>
+
+### Интерактивные виджеты на рабочем столе
+
+<table>
+  <tr>
+    <td align="center"><b>Вертикальный виджет (тёмная)</b></td>
+    <td align="center"><b>Вертикальный виджет (светлая)</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/widget-vertical-dark.png" width="320" alt="Вертикальный виджет — тёмная тема" /></td>
+    <td align="center"><img src="docs/screenshots/widget-vertical-light.png" width="320" alt="Вертикальный виджет — светлая тема" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Горизонтальный виджет (2 недели, тёмная)</b></td>
+    <td align="center"><b>Горизонтальный виджет (2 недели, светлая)</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/widget-horizontal-dark.png" width="360" alt="Горизонтальный виджет — тёмная тема" /></td>
+    <td align="center"><img src="docs/screenshots/widget-horizontal-light.png" width="360" alt="Горизонтальный виджет — светлая тема" /></td>
+  </tr>
+</table>
+
+---
+
+## Возможности
+
+### Календарь, заметки и дела
+- Месячный календарь с переключением месяцев, быстрым возвратом на «Сегодня» и индикаторами дней с заметками.
+- Заметки и дела с категориями (**Работа** / **Личное**), фильтрацией и поиском.
+- Выделение **важных дел** отдельной карточкой вверху списка, отметка выполнения и шкала **прогресса дня**.
+- Редактирование текста, времени (`HH:mm`), категории, важности и удаление заметок.
+- Быстрое добавление через **голосовой ввод** (`RecognizerIntent`).
+
+### Интерактивный виджет (Jetpack Glance)
+- Адаптивное изменение размера прямо на рабочем столе: **5 дней**, **7 дней**, **2 недели** или **весь месяц** (автоматически под размер или вручную в настройках).
+- Прокрутка всех заметок даже в компактном размере виджета.
+- Интерактивные действия без открытия приложения: выбор даты, листание недель/месяцев, отметка выполненных дел, переключение фильтров `Все / Работа / Личное`.
+- Кнопки быстрого перехода к добавлению заметки, голосовому вводу и открытию приложения на выбранном дне.
+- Мгновенная двусторонняя синхронизация состояния между приложением, виджетом и уведомлениями.
+
+### Настройки внешнего вида
+- **Тема**: Тёмная, Светлая или Системная.
+- **7 акцентных цветов**: Терракота, Синий, Изумруд, Фиолетовый, Янтарь, Малиновый, Бирюзовый — применяются одновременно в приложении и виджете.
+- **Расположение (календарь и заметки)**: `Авто`, `Слева / справа` или `Сверху / снизу` — для приложения и виджета.
+- **Масштаб шрифта виджета**: `Компактный`, `Обычный`, `Крупный` — для точной подгонки под сетку рабочего стола.
+
+### Напоминания, праздники и системный календарь
+- **Напоминания**: планирование через `AlarmManager` с уведомлением и кнопкой «Выполнено» прямо в шторке, автоматическое восстановление после перезагрузки устройства.
+- **Государственные праздники** *(опционально)*: подсветка дат и названия в списке дня с автоопределением региона (Беларусь / Россия) или ручным выбором.
+- **Синхронизация с календарём телефона** *(опционально)*: чтение событий из системного календаря Android (`CalendarContract`) и экспорт заметок в выбранный календарь устройства.
+
+---
+
+## Стек технологий
+- **Kotlin** + **Jetpack Compose** + **Material 3**
+- **Jetpack Glance** (`androidx.glance:glance-appwidget`) — интерактивный домашний виджет
+- **AlarmManager** + **BroadcastReceiver** — локальные напоминания и восстановление после перезагрузки
+- **Android CalendarContract** — опциональная интеграция с системным календарём
+- **SharedPreferences** + **Kotlin Flow** — лёгкое локальное хранение с реактивным обновлением UI и виджета
+
+---
+
+## Сборка и установка
+
+- **Минимальная версия Android**: 8.0 Oreo (`minSdk = 26`)
+- **Target / Compile SDK**: Android 15 (`API 35`)
+- **Java**: JDK 17
+
+### В Android Studio
+1. Откройте репозиторий в Android Studio.
+2. Дождитесь синхронизации Gradle.
+3. Запустите конфигурацию `:app` на устройстве или эмуляторе.
+
+### Из командной строки
+```bash
+git clone https://github.com/SolumCrabro/Widget-just-calendar.git
+cd Widget-just-calendar
+gradle :app:assembleDebug
+```
+
+Готовый APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## Структура проекта
+
+```text
+app/src/main/java/com/solumcrabro/justcalendar/
+├── MainActivity.kt           # Главный экран приложения (календарь, список заметок, поиск, голосовой ввод)
+├── CalendarGlanceWidget.kt   # Адаптивный интерактивный Glance-виджет и обработчики действий
+├── CalendarWidgetProvider.kt # Провайдер виджета и обновление всех экземпляров
+├── Note.kt                   # Модель заметки и сортировка отображения
+├── NoteStore.kt              # Реактивное хранилище заметок и настроек поверх SharedPreferences
+├── NoteEditorDialog.kt       # Диалог создания и редактирования заметки (время, категория, важность, напоминание)
+├── SettingsDialog.kt         # Экран настроек (тема, 7 акцентов, раскладка, виджет, праздники, календарь)
+├── AppSettings.kt            # Модели настроек (ThemeMode, AccentPreset, LayoutMode, WidgetDaysMode и др.)
+├── Theme.kt                  # Светлая и тёмная палитры с динамическими акцентами
+├── HolidayProvider.kt        # Государственные праздники и автоопределение региона
+├── DeviceCalendarSync.kt     # Чтение и экспорт событий системного календаря Android
+├── ReminderScheduler.kt      # Планирование уведомлений через AlarmManager
+├── ReminderReceiver.kt       # Показ уведомлений и отметка выполнения из шторки
+└── BootReceiver.kt           # Восстановление напоминаний после перезагрузки и смены времени
+```
