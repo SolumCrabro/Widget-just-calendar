@@ -342,7 +342,12 @@ private fun CalendarScreen(
                 .systemBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            val isLandscape = maxWidth >= 600.dp
+            val isNarrowWidth = maxWidth < 600.dp
+            val useHorizontalLayout = when (settings.layoutMode) {
+                LayoutMode.HORIZONTAL -> true
+                LayoutMode.VERTICAL -> false
+                LayoutMode.AUTO -> !isNarrowWidth
+            }
             val isCompactWidth = maxWidth < 400.dp
             val panelShape = RoundedCornerShape(24.dp)
             val panelBrush = Brush.verticalGradient(
@@ -366,7 +371,7 @@ private fun CalendarScreen(
                     .border(1.dp, borderBrush, panelShape)
                     .padding(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                if (isLandscape) {
+                if (useHorizontalLayout) {
                     Row(modifier = Modifier.fillMaxSize()) {
                         CalendarPanel(
                             modifier = Modifier
@@ -415,7 +420,7 @@ private fun CalendarScreen(
                             filter = filter,
                             searchVisible = searchVisible,
                             searchQuery = searchQuery,
-                            compactAddLabel = false,
+                            compactAddLabel = isNarrowWidth,
                             onFilterChange = { filter = it },
                             onToggleSearch = {
                                 searchVisible = !searchVisible

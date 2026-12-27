@@ -15,6 +15,7 @@ object NoteStore {
     private const val KEY_NOTES = "notes"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_ACCENT = "accent_preset"
+    private const val KEY_LAYOUT_MODE = "layout_mode"
     private const val KEY_WIDGET_DAYS_MODE = "widget_days_mode"
     private const val KEY_WIDGET_FONT_SCALE = "widget_font_scale"
     private const val KEY_SHOW_HOLIDAYS = "show_holidays"
@@ -181,6 +182,7 @@ object NoteStore {
         return AppSettings(
             themeMode = ThemeMode.fromKey(sp.getString(KEY_THEME, ThemeMode.DARK.key)),
             accent = AccentPreset.fromKey(sp.getString(KEY_ACCENT, AccentPreset.TERRACOTTA.key)),
+            layoutMode = LayoutMode.fromKey(sp.getString(KEY_LAYOUT_MODE, LayoutMode.AUTO.key)),
             widgetDaysMode = WidgetDaysMode.fromKey(sp.getString(KEY_WIDGET_DAYS_MODE, WidgetDaysMode.AUTO.key)),
             widgetFontScale = WidgetFontScale.fromKey(sp.getString(KEY_WIDGET_FONT_SCALE, WidgetFontScale.NORMAL.key)),
             showHolidays = sp.getBoolean(KEY_SHOW_HOLIDAYS, false),
@@ -195,6 +197,7 @@ object NoteStore {
         prefs(context).edit()
             .putString(KEY_THEME, settings.themeMode.key)
             .putString(KEY_ACCENT, settings.accent.key)
+            .putString(KEY_LAYOUT_MODE, settings.layoutMode.key)
             .putString(KEY_WIDGET_DAYS_MODE, settings.widgetDaysMode.key)
             .putString(KEY_WIDGET_FONT_SCALE, settings.widgetFontScale.key)
             .putBoolean(KEY_SHOW_HOLIDAYS, settings.showHolidays)

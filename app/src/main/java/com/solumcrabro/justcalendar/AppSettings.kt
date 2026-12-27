@@ -53,6 +53,17 @@ enum class WidgetFontScale(val key: String, val label: String, val factor: Float
     }
 }
 
+enum class LayoutMode(val key: String, val label: String) {
+    AUTO("auto", "Авто"),
+    HORIZONTAL("horizontal", "Слева / справа"),
+    VERTICAL("vertical", "Сверху / снизу");
+
+    companion object {
+        fun fromKey(key: String?): LayoutMode =
+            entries.firstOrNull { it.key == key } ?: AUTO
+    }
+}
+
 enum class HolidayRegion(val key: String, val label: String) {
     AUTO("auto", "Авто"),
     BY("BY", "Беларусь"),
@@ -67,6 +78,7 @@ enum class HolidayRegion(val key: String, val label: String) {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val accent: AccentPreset = AccentPreset.TERRACOTTA,
+    val layoutMode: LayoutMode = LayoutMode.AUTO,
     val widgetDaysMode: WidgetDaysMode = WidgetDaysMode.AUTO,
     val widgetFontScale: WidgetFontScale = WidgetFontScale.NORMAL,
     val showHolidays: Boolean = false,

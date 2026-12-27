@@ -244,20 +244,32 @@ class CalendarGlanceWidget : GlanceAppWidget() {
                 else -> settings.widgetDaysMode
             }
 
-            val wideHorizontal = size.width >= 370.dp && size.width > size.height
+            val useHorizontal = when (settings.layoutMode) {
+                LayoutMode.HORIZONTAL -> true
+                LayoutMode.VERTICAL -> false
+                LayoutMode.AUTO -> size.width >= 370.dp && size.width > size.height
+            }
             when (effectiveMode) {
-                WidgetDaysMode.DAYS_5 -> CompactHorizontalWidget(context, snapshot, dayCount = 5)
-                WidgetDaysMode.DAYS_7 -> if (size.height >= 200.dp && !wideHorizontal) {
+                WidgetDaysMode.DAYS_5 -> if (settings.layoutMode == LayoutMode.VERTICAL) {
                     MultiDayVerticalWidget(context, snapshot, weekCount = 1)
                 } else {
-                    CompactHorizontalWidget(context, snapshot, dayCount = 7)
+                    CompactHorizontalWidget(context, snapshot, dayCount = 5)
                 }
-                WidgetDaysMode.DAYS_14 -> if (wideHorizontal) {
+                WidgetDaysMode.DAYS_7 -> when (settings.layoutMode) {
+                    LayoutMode.HORIZONTAL -> CompactHorizontalWidget(context, snapshot, dayCount = 7)
+                    LayoutMode.VERTICAL -> MultiDayVerticalWidget(context, snapshot, weekCount = 1)
+                    LayoutMode.AUTO -> if (size.height >= 200.dp && !useHorizontal) {
+                        MultiDayVerticalWidget(context, snapshot, weekCount = 1)
+                    } else {
+                        CompactHorizontalWidget(context, snapshot, dayCount = 7)
+                    }
+                }
+                WidgetDaysMode.DAYS_14 -> if (useHorizontal) {
                     MultiDayHorizontalWidget(context, snapshot, weekCount = 2)
                 } else {
                     MultiDayVerticalWidget(context, snapshot, weekCount = 2)
                 }
-                WidgetDaysMode.MONTH, WidgetDaysMode.AUTO -> if (wideHorizontal) {
+                WidgetDaysMode.MONTH, WidgetDaysMode.AUTO -> if (useHorizontal) {
                     LargeHorizontalWidget(context, snapshot)
                 } else {
                     LargeVerticalWidget(context, snapshot)
@@ -530,20 +542,26 @@ private fun CompactHorizontalWidget(
 
             Spacer(GlanceModifier.height(5.dp))
 
-            Column(
-                modifier = GlanceModifier
-                    .defaultWeight()
-                    .fillMaxWidth()
-                    .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
-            ) {
-                if (dayHolidays.isEmpty() && visibleNotes.isEmpty() && dayEvents.isEmpty()) {
+            if (dayHolidays.isEmpty() && visibleNotes.isEmpty() && dayEvents.isEmpty()) {
+                Box(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .fillMaxWidth()
+                        .clickable(actionStartActivity(openAppIntent(context, state.selectedDate))),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     Text(
                         text = "Заметок нет",
                         style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(11f))
                     )
-                } else {
-                    var remaining = 2
-                    dayHolidays.take(1).forEach { holiday ->
+                }
+            } else {
+                LazyColumn(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .fillMaxWidth()
+                ) {
+                    items(dayHolidays, itemId = { it.hashCode().toLong() }) { holiday ->
                         Text(
                             text = "★ $holiday",
                             style = TextStyle(
@@ -551,22 +569,31 @@ private fun CompactHorizontalWidget(
                                 fontSize = state.fs(10.5f),
                                 fontWeight = FontWeight.Medium
                             ),
-                            maxLines = 1
+                            maxLines = 1,
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                                .padding(bottom = 2.dp)
                         )
-                        remaining -= 1
                     }
-                    visibleNotes.take(remaining.coerceAtLeast(0)).forEach { note ->
-                        WidgetNoteItem(note = note, state = state, compact = true)
-                        remaining -= 1
-                    }
-                    if (remaining > 0) {
-                        dayEvents.take(remaining).forEach { event ->
-                            Text(
-                                text = "◦ ${if (event.time != null) "${event.title} (${event.time})" else event.title}",
-                                style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(10.5f)),
-                                maxLines = 1
-                            )
+                    items(visibleNotes, itemId = { it.id }) { note ->
+                        Column(modifier = GlanceModifier.fillMaxWidth()) {
+                            WidgetNoteItem(note = note, state = state, compact = true)
+                            if (!note.done && note.isImportant) {
+                                Spacer(GlanceModifier.height(3.dp))
+                            }
                         }
+                    }
+                    items(dayEvents, itemId = { it.id xor 0x333333L }) { event ->
+                        Text(
+                            text = "◦ ${if (event.time != null) "${event.title} (${event.time})" else event.title}",
+                            style = TextStyle(color = ColorProvider(p.textSecondary), fontSize = state.fs(10.5f)),
+                            maxLines = 1,
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .clickable(actionStartActivity(openAppIntent(context, state.selectedDate)))
+                                .padding(vertical = 2.dp)
+                        )
                     }
                 }
             }
@@ -649,14 +676,29 @@ private fun MultiDayHorizontalWidget(
                 .fillMaxHeight()
                 .padding(end = 10.dp)
         ) {
-            WidgetMultiWeekCalendar(
-                context = context,
-                state = state,
-                weekCount = weekCount,
-                doneCount = doneCount,
-                totalCount = dayNotes.size,
-                ru = ru
-            )
+            if (LocalSize.current.height < 190.dp) {
+                LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+                    item {
+                        WidgetMultiWeekCalendar(
+                            context = context,
+                            state = state,
+                            weekCount = weekCount,
+                            doneCount = doneCount,
+                            totalCount = dayNotes.size,
+                            ru = ru
+                        )
+                    }
+                }
+            } else {
+                WidgetMultiWeekCalendar(
+                    context = context,
+                    state = state,
+                    weekCount = weekCount,
+                    doneCount = doneCount,
+                    totalCount = dayNotes.size,
+                    ru = ru
+                )
+            }
         }
 
         Box(

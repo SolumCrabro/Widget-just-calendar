@@ -180,6 +180,27 @@ fun SettingsDialog(
 
                 HorizontalDivider(color = palette.divider)
 
+                SectionLabel("Расположение (календарь и заметки)")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    LayoutMode.entries.forEach { mode ->
+                        OptionPill(
+                            label = mode.label,
+                            selected = settings.layoutMode == mode,
+                            onClick = { onUpdateSettings(settings.copy(layoutMode = mode)) }
+                        )
+                    }
+                }
+                Text(
+                    text = "Слева календарь / справа заметки, сверху календарь / снизу заметки или автоматически по размеру.",
+                    color = palette.textSecondary,
+                    fontSize = 11.sp
+                )
+
                 SectionLabel("Виджет · отображение дней")
                 Row(
                     modifier = Modifier
