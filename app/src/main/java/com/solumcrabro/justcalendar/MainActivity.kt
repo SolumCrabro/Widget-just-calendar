@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Celebration
@@ -343,6 +344,7 @@ private fun CalendarScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             val isNarrowWidth = maxWidth < 600.dp
+            val isShortHeight = maxHeight < 620.dp
             val useHorizontalLayout = when (settings.layoutMode) {
                 LayoutMode.HORIZONTAL -> true
                 LayoutMode.VERTICAL -> false
@@ -443,7 +445,14 @@ private fun CalendarScreen(
                         )
                     }
                 } else {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    val verticalColumnModifier = if (isShortHeight) {
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                    Column(modifier = verticalColumnModifier) {
                         CalendarPanel(
                             modifier = Modifier.fillMaxWidth(),
                             currentMonth = currentMonth,
@@ -474,9 +483,15 @@ private fun CalendarScreen(
                         Spacer(Modifier.height(14.dp))
 
                         NotesPanel(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
+                            modifier = if (isShortHeight) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(320.dp)
+                            } else {
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            },
                             selectedDate = selectedDate,
                             notes = visibleNotes,
                             holidays = selectedHolidays,
