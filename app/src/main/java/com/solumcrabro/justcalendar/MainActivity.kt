@@ -296,13 +296,34 @@ private fun CalendarScreen(
         }
     }
 
-    val selectedDeviceEvents = remember(monthDeviceEvents, selectedDate, searchVisible, searchQuery) {
-        val dayEvents = monthDeviceEvents.filter { it.date == selectedDate }
+    val selectedDayDeviceEvents = remember(
+        monthDeviceEvents,
+        selectedDate,
+        currentMonth,
+        settings.readDeviceCalendar,
+        exportedEventIds,
+        calendarRefreshTick
+    ) {
+        if (!settings.readDeviceCalendar || !DeviceCalendarSync.hasReadPermission(context)) {
+            emptyList()
+        } else if (YearMonth.from(selectedDate) == currentMonth) {
+            monthDeviceEvents.filter { it.date == selectedDate }
+        } else {
+            DeviceCalendarSync.loadEventsInRange(
+                context = context,
+                start = selectedDate,
+                end = selectedDate,
+                excludeEventIds = exportedEventIds
+            )
+        }
+    }
+
+    val selectedDeviceEvents = remember(selectedDayDeviceEvents, searchVisible, searchQuery) {
         if (searchVisible && searchQuery.isNotBlank()) {
             val q = searchQuery.trim().lowercase(ruLocale)
-            dayEvents.filter { it.title.lowercase(ruLocale).contains(q) }
+            selectedDayDeviceEvents.filter { it.title.lowercase(ruLocale).contains(q) }
         } else {
-            dayEvents
+            selectedDayDeviceEvents
         }
     }
 

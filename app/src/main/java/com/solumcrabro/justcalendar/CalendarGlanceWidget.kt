@@ -217,7 +217,18 @@ class CalendarGlanceWidget : GlanceAppWidget() {
 
             val exportedIds = rawState.notes.mapNotNull { it.calendarEventId }.toSet()
             val deviceEvents = if (settings.readDeviceCalendar && DeviceCalendarSync.hasReadPermission(context)) {
-                DeviceCalendarSync.loadEventsInRange(context, rangeStart, rangeEnd, exportedIds)
+                val rangeEvents = DeviceCalendarSync.loadEventsInRange(context, rangeStart, rangeEnd, exportedIds)
+                if (rawState.selectedDate.isBefore(rangeStart) || rawState.selectedDate.isAfter(rangeEnd)) {
+                    val selectedEvents = DeviceCalendarSync.loadEventsInRange(
+                        context,
+                        rawState.selectedDate,
+                        rawState.selectedDate,
+                        exportedIds
+                    )
+                    rangeEvents + selectedEvents
+                } else {
+                    rangeEvents
+                }
             } else {
                 emptyList()
             }
