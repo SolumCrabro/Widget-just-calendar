@@ -129,8 +129,8 @@ object DeviceCalendarSync {
                 while (cursor.moveToNext()) {
                     val eventId = cursor.getLong(idIdx)
                     if (eventId in excludeEventIds) continue
-                    val title = cursor.getString(titleIdx)?.trim().orEmpty()
-                    if (title.isEmpty()) continue
+                    val title = cursor.getString(titleIdx)?.trim().takeUnless { it.isNullOrEmpty() }
+                        ?: "(Без названия)"
                     val begin = cursor.getLong(beginIdx)
                     val endMillisEvent = cursor.getLong(endIdx)
                     val isAllDay = cursor.getInt(allDayIdx) == 1
