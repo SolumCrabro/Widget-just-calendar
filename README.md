@@ -5,6 +5,7 @@
 ![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)
 ![Glance](https://img.shields.io/badge/Widget-Jetpack%20Glance-4285F4)
+![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
 ---
 
@@ -127,3 +128,11 @@ app/src/main/java/com/solumcrabro/justcalendar/
 ├── ReminderReceiver.kt       # Показ уведомлений и отметка выполнения из шторки
 └── BootReceiver.kt           # Восстановление напоминаний после перезагрузки и смены времени
 ```
+
+---
+
+## Лицензия
+
+Проект распространяется под лицензией **GNU General Public License v3.0** — подробности в файле [LICENSE](LICENSE).
+
+Вы можете свободно использовать, изменять и пересобирать приложение; любые производные версии также должны распространяться с открытым исходным кодом под лицензией GPL-3.0.
