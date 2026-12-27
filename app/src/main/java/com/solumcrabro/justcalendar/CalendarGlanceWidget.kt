@@ -251,7 +251,7 @@ class CalendarGlanceWidget : GlanceAppWidget() {
             }
             when (effectiveMode) {
                 WidgetDaysMode.DAYS_5 -> if (settings.layoutMode == LayoutMode.VERTICAL) {
-                    MultiDayVerticalWidget(context, snapshot, weekCount = 1)
+                    MultiDayVerticalWidget(context, snapshot, weekCount = 1, daysPerRow = 5)
                 } else {
                     CompactHorizontalWidget(context, snapshot, dayCount = 5)
                 }
@@ -612,7 +612,8 @@ private fun CompactHorizontalWidget(
 private fun MultiDayVerticalWidget(
     context: Context,
     state: WidgetSnapshot,
-    weekCount: Int
+    weekCount: Int,
+    daysPerRow: Int = 7
 ) {
     val p = state.palette
     val ru = Locale("ru")
@@ -640,7 +641,8 @@ private fun MultiDayVerticalWidget(
                     weekCount = weekCount,
                     doneCount = doneCount,
                     totalCount = dayNotes.size,
-                    ru = ru
+                    ru = ru,
+                    daysPerRow = daysPerRow
                 )
             }
             item {
@@ -732,7 +734,8 @@ private fun MultiDayVerticalWidget(
             weekCount = weekCount,
             doneCount = doneCount,
             totalCount = dayNotes.size,
-            ru = ru
+            ru = ru,
+            daysPerRow = daysPerRow
         )
 
         Box(
@@ -1021,12 +1024,24 @@ private fun WidgetMultiWeekCalendar(
     weekCount: Int,
     doneCount: Int,
     totalCount: Int,
-    ru: Locale
+    ru: Locale,
+    daysPerRow: Int = 7
 ) {
     val p = state.palette
     val today = LocalDate.now()
     val datesWithContent = state.datesWithContent
+    val columns = daysPerRow.coerceIn(5, 7)
     val startMonday = state.selectedDate.with(DayOfWeek.MONDAY)
+    val startDay = if (weekCount == 1 && columns < 7) {
+        if (state.selectedDate.dayOfWeek.value <= columns) {
+            startMonday
+        } else {
+            startMonday.plusDays((7 - columns).toLong())
+        }
+    } else {
+        startMonday
+    }
+    val allDows = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
     val monthTitle = state.selectedDate
         .format(DateTimeFormatter.ofPattern("LLLL yyyy", ru))
         .uppercase(ru)
@@ -1107,7 +1122,8 @@ private fun WidgetMultiWeekCalendar(
         }
 
         Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 5.dp, bottom = 3.dp)) {
-            listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { dow ->
+            for (col in 0 until columns) {
+                val dow = allDows[(startDay.dayOfWeek.value - 1 + col) % 7]
                 Box(modifier = GlanceModifier.defaultWeight(), contentAlignment = Alignment.Center) {
                     Text(
                         text = dow,
@@ -1123,8 +1139,8 @@ private fun WidgetMultiWeekCalendar(
                     modifier = GlanceModifier.fillMaxWidth().padding(vertical = 1.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    for (col in 0 until 7) {
-                        val date = startMonday.plusDays((week * 7 + col).toLong())
+                    for (col in 0 until columns) {
+                        val date = startDay.plusDays((week * 7 + col).toLong())
                         val isSelected = date == state.selectedDate
                         val isToday = date == today
                         val isHoliday = state.holidays.containsKey(date)
