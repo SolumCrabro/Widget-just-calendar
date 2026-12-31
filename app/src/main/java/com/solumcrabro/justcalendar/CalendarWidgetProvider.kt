@@ -2,6 +2,7 @@ package com.solumcrabro.justcalendar
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -16,25 +17,6 @@ import kotlinx.coroutines.launch
 
 class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CalendarGlanceWidget()
-
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_AUTO_RETURN_TODAY) {
-            val pendingResult = goAsync()
-            val appContext = context.applicationContext
-            scope.launch {
-                try {
-                    if (NoteStore.resetWidgetDateIfExpired(appContext)) {
-                        CalendarGlanceWidget().updateAll(appContext)
-                    }
-                } catch (_: Throwable) {
-                } finally {
-                    pendingResult.finish()
-                }
-            }
-            return
-        }
-        super.onReceive(context, intent)
-    }
 
     override fun onDisabled(context: Context) {
         cancelAutoReturn(context)
@@ -51,6 +33,20 @@ class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
             scope.launch {
                 runCatching {
                     CalendarGlanceWidget().updateAll(appContext)
+                }
+            }
+        }
+
+        fun handleAutoReturnExpired(context: Context, pendingResult: BroadcastReceiver.PendingResult) {
+            val appContext = context.applicationContext
+            scope.launch {
+                try {
+                    if (NoteStore.resetWidgetDateIfExpired(appContext)) {
+                        CalendarGlanceWidget().updateAll(appContext)
+                    }
+                } catch (_: Throwable) {
+                } finally {
+                    pendingResult.finish()
                 }
             }
         }
@@ -83,7 +79,7 @@ class CalendarWidgetProvider : GlanceAppWidgetReceiver() {
         }
 
         private fun autoReturnPendingIntent(context: Context, createIfMissing: Boolean): PendingIntent? {
-            val intent = Intent(context, CalendarWidgetProvider::class.java).apply {
+            val intent = Intent(context, ReminderReceiver::class.java).apply {
                 action = ACTION_AUTO_RETURN_TODAY
             }
             val flags = (if (createIfMissing) PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_NO_CREATE) or
