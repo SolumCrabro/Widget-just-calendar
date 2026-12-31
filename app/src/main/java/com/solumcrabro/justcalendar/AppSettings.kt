@@ -64,6 +64,18 @@ enum class LayoutMode(val key: String, val label: String) {
     }
 }
 
+enum class WidgetAutoReturn(val key: String, val label: String, val delayMs: Long) {
+    MIN_1("1m", "1 мин", 60_000L),
+    MIN_2("2m", "2 мин", 2 * 60_000L),
+    MIN_5("5m", "5 мин", 5 * 60_000L),
+    OFF("off", "Выкл", 0L);
+
+    companion object {
+        fun fromKey(key: String?): WidgetAutoReturn =
+            entries.firstOrNull { it.key == key } ?: MIN_2
+    }
+}
+
 enum class HolidayRegion(val key: String, val label: String) {
     AUTO("auto", "Авто"),
     BY("BY", "Беларусь"),
@@ -81,6 +93,7 @@ data class AppSettings(
     val layoutMode: LayoutMode = LayoutMode.AUTO,
     val widgetDaysMode: WidgetDaysMode = WidgetDaysMode.AUTO,
     val widgetFontScale: WidgetFontScale = WidgetFontScale.NORMAL,
+    val widgetAutoReturn: WidgetAutoReturn = WidgetAutoReturn.MIN_2,
     val showHolidays: Boolean = false,
     val holidayRegion: HolidayRegion = HolidayRegion.AUTO,
     val readDeviceCalendar: Boolean = false,

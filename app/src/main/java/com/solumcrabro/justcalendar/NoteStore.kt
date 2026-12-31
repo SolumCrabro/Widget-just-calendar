@@ -18,6 +18,7 @@ object NoteStore {
     private const val KEY_LAYOUT_MODE = "layout_mode"
     private const val KEY_WIDGET_DAYS_MODE = "widget_days_mode"
     private const val KEY_WIDGET_FONT_SCALE = "widget_font_scale"
+    private const val KEY_WIDGET_AUTO_RETURN = "widget_auto_return"
     private const val KEY_SHOW_HOLIDAYS = "show_holidays"
     private const val KEY_HOLIDAY_REGION = "holiday_region"
     private const val KEY_READ_DEVICE_CALENDAR = "read_device_calendar"
@@ -28,7 +29,6 @@ object NoteStore {
     private const val KEY_WIDGET_DATE_UPDATED_AT = "widget_selected_date_updated_at"
     private const val KEY_WIDGET_MONTH = "widget_month"
     private const val KEY_WIDGET_FILTER = "widget_filter"
-    const val WIDGET_AUTO_RETURN_MS = 2 * 60 * 1000L
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -192,6 +192,7 @@ object NoteStore {
             layoutMode = LayoutMode.fromKey(sp.getString(KEY_LAYOUT_MODE, LayoutMode.AUTO.key)),
             widgetDaysMode = WidgetDaysMode.fromKey(sp.getString(KEY_WIDGET_DAYS_MODE, WidgetDaysMode.AUTO.key)),
             widgetFontScale = WidgetFontScale.fromKey(sp.getString(KEY_WIDGET_FONT_SCALE, WidgetFontScale.NORMAL.key)),
+            widgetAutoReturn = WidgetAutoReturn.fromKey(sp.getString(KEY_WIDGET_AUTO_RETURN, WidgetAutoReturn.MIN_2.key)),
             showHolidays = sp.getBoolean(KEY_SHOW_HOLIDAYS, false),
             holidayRegion = HolidayRegion.fromKey(sp.getString(KEY_HOLIDAY_REGION, HolidayRegion.AUTO.key)),
             readDeviceCalendar = sp.getBoolean(KEY_READ_DEVICE_CALENDAR, false),
@@ -201,18 +202,25 @@ object NoteStore {
     }
 
     fun saveSettings(context: Context, settings: AppSettings) {
-        prefs(context).edit()
+        val sp = prefs(context)
+        val prevDelayMs = autoReturnDelayMs(sp)
+        val newDelayMs = settings.widgetAutoReturn.delayMs
+        sp.edit()
             .putString(KEY_THEME, settings.themeMode.key)
             .putString(KEY_ACCENT, settings.accent.key)
             .putString(KEY_LAYOUT_MODE, settings.layoutMode.key)
             .putString(KEY_WIDGET_DAYS_MODE, settings.widgetDaysMode.key)
             .putString(KEY_WIDGET_FONT_SCALE, settings.widgetFontScale.key)
+            .putString(KEY_WIDGET_AUTO_RETURN, settings.widgetAutoReturn.key)
             .putBoolean(KEY_SHOW_HOLIDAYS, settings.showHolidays)
             .putString(KEY_HOLIDAY_REGION, settings.holidayRegion.key)
             .putBoolean(KEY_READ_DEVICE_CALENDAR, settings.readDeviceCalendar)
             .putBoolean(KEY_EXPORT_DEVICE_CALENDAR, settings.exportToDeviceCalendar)
             .putLong(KEY_EXPORT_CALENDAR_ID, settings.exportCalendarId)
             .apply()
+        if (prevDelayMs != newDelayMs) {
+            syncAutoReturnAfterSettingChange(context, newDelayMs)
+        }
         CalendarWidgetProvider.updateAll(context)
     }
 
@@ -232,15 +240,59 @@ object NoteStore {
         saveSettings(context, loadSettings(context).copy(themeMode = mode))
     }
 
+    private fun autoReturnDelayMs(sp: SharedPreferences): Long =
+        WidgetAutoReturn.fromKey(sp.getString(KEY_WIDGET_AUTO_RETURN, WidgetAutoReturn.MIN_2.key)).delayMs
+
+    private fun syncAutoReturnAfterSettingChange(context: Context, delayMs: Long) {
+        val sp = prefs(context)
+        if (delayMs <= 0L) {
+            sp.edit().remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
+            CalendarWidgetProvider.cancelAutoReturn(context)
+            return
+        }
+        val today = LocalDate.now()
+        val todayMonth = YearMonth.from(today)
+        val storedDate = sp.getString(KEY_WIDGET_DATE, null)
+        val storedMonth = sp.getString(KEY_WIDGET_MONTH, null)
+        val hasNonTodaySelection =
+            (storedDate != null && storedDate != today.toString()) ||
+                (storedMonth != null && storedMonth != todayMonth.toString())
+        if (!hasNonTodaySelection) {
+            sp.edit().remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
+            CalendarWidgetProvider.cancelAutoReturn(context)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val updatedAt = sp.getLong(KEY_WIDGET_DATE_UPDATED_AT, 0L)
+        if (updatedAt > 0L) {
+            val elapsed = now - updatedAt
+            if (elapsed >= delayMs || elapsed < 0L) {
+                resetWidgetDateIfExpired(context)
+            } else {
+                CalendarWidgetProvider.scheduleAutoReturn(context, (delayMs - elapsed).coerceAtLeast(1_000L))
+            }
+        } else {
+            sp.edit()
+                .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
+                .putLong(KEY_WIDGET_DATE_UPDATED_AT, now)
+                .apply()
+            CalendarWidgetProvider.scheduleAutoReturn(context, delayMs)
+        }
+    }
+
     private fun isWidgetSelectionExpired(sp: SharedPreferences, today: LocalDate): Boolean {
         val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
         if (setOn != null && setOn != today.toString()) {
             return true
         }
+        val delayMs = autoReturnDelayMs(sp)
+        if (delayMs <= 0L) {
+            return false
+        }
         val updatedAt = sp.getLong(KEY_WIDGET_DATE_UPDATED_AT, 0L)
         if (updatedAt > 0L) {
             val elapsed = System.currentTimeMillis() - updatedAt
-            if (elapsed >= WIDGET_AUTO_RETURN_MS || elapsed < 0L) {
+            if (elapsed >= delayMs || elapsed < 0L) {
                 return true
             }
         }
@@ -259,17 +311,19 @@ object NoteStore {
     }
 
     fun saveWidgetDate(context: Context, date: LocalDate) {
+        val sp = prefs(context)
         val today = LocalDate.now()
-        val editor = prefs(context).edit()
+        val delayMs = autoReturnDelayMs(sp)
+        val editor = sp.edit()
             .putString(KEY_WIDGET_DATE, date.toString())
             .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
             .putString(KEY_WIDGET_MONTH, YearMonth.from(date).toString())
-        if (date == today) {
+        if (date == today || delayMs <= 0L) {
             editor.remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
             CalendarWidgetProvider.cancelAutoReturn(context)
         } else {
             editor.putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis()).apply()
-            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+            CalendarWidgetProvider.scheduleAutoReturn(context, delayMs)
         }
     }
 
@@ -285,16 +339,18 @@ object NoteStore {
     }
 
     fun saveWidgetMonth(context: Context, month: YearMonth) {
+        val sp = prefs(context)
         val today = LocalDate.now()
         val selectedDate = loadWidgetDate(context)
-        val needsAutoReturn = month != YearMonth.from(today) || selectedDate != today
-        val editor = prefs(context).edit()
+        val delayMs = autoReturnDelayMs(sp)
+        val needsAutoReturn = delayMs > 0L && (month != YearMonth.from(today) || selectedDate != today)
+        val editor = sp.edit()
             .putString(KEY_WIDGET_DATE, selectedDate.toString())
             .putString(KEY_WIDGET_MONTH, month.toString())
             .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
         if (needsAutoReturn) {
             editor.putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis()).apply()
-            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+            CalendarWidgetProvider.scheduleAutoReturn(context, delayMs)
         } else {
             editor.remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
             CalendarWidgetProvider.cancelAutoReturn(context)
@@ -302,13 +358,16 @@ object NoteStore {
     }
 
     fun touchWidgetSelection(context: Context) {
+        val sp = prefs(context)
+        val delayMs = autoReturnDelayMs(sp)
+        if (delayMs <= 0L) return
         val today = LocalDate.now()
         if (loadWidgetDate(context) != today || loadWidgetMonth(context) != YearMonth.from(today)) {
-            prefs(context).edit()
+            sp.edit()
                 .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
                 .putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis())
                 .apply()
-            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+            CalendarWidgetProvider.scheduleAutoReturn(context, delayMs)
         }
     }
 
@@ -318,9 +377,10 @@ object NoteStore {
         val todayMonth = YearMonth.from(today)
         val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
         val updatedAt = sp.getLong(KEY_WIDGET_DATE_UPDATED_AT, 0L)
+        val delayMs = autoReturnDelayMs(sp)
         val now = System.currentTimeMillis()
         val dateChanged = setOn != null && setOn != today.toString()
-        val timedOut = updatedAt > 0L && (now - updatedAt >= WIDGET_AUTO_RETURN_MS - 5_000L || now < updatedAt)
+        val timedOut = delayMs > 0L && updatedAt > 0L && (now - updatedAt >= delayMs - 5_000L || now < updatedAt)
         if (!dateChanged && !timedOut) return false
 
         val storedDate = sp.getString(KEY_WIDGET_DATE, null)

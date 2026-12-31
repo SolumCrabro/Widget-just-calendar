@@ -366,11 +366,7 @@ private fun CalendarScreen(
         ) {
             val isNarrowWidth = maxWidth < 600.dp
             val isShortHeight = maxHeight < 620.dp
-            val useHorizontalLayout = when (settings.layoutMode) {
-                LayoutMode.HORIZONTAL -> true
-                LayoutMode.VERTICAL -> false
-                LayoutMode.AUTO -> !isNarrowWidth
-            }
+            val useHorizontalLayout = !isNarrowWidth
             val isCompactWidth = maxWidth < 400.dp
             val panelShape = RoundedCornerShape(24.dp)
             val panelBrush = Brush.verticalGradient(

@@ -180,7 +180,7 @@ fun SettingsDialog(
 
                 HorizontalDivider(color = palette.divider)
 
-                SectionLabel("Расположение (календарь и заметки)")
+                SectionLabel("Виджет · расположение")
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -196,7 +196,7 @@ fun SettingsDialog(
                     }
                 }
                 Text(
-                    text = "Слева календарь / справа заметки, сверху календарь / снизу заметки или автоматически по размеру.",
+                    text = "Слева календарь / справа заметки, сверху календарь / снизу заметки или автоматически по размеру виджета.",
                     color = palette.textSecondary,
                     fontSize = 11.sp
                 )
@@ -232,6 +232,27 @@ fun SettingsDialog(
                         )
                     }
                 }
+
+                SectionLabel("Виджет · автовозврат на «Сегодня»")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    WidgetAutoReturn.entries.forEach { option ->
+                        OptionPill(
+                            label = option.label,
+                            selected = settings.widgetAutoReturn == option,
+                            onClick = { onUpdateSettings(settings.copy(widgetAutoReturn = option)) }
+                        )
+                    }
+                }
+                Text(
+                    text = "Через сколько минут бездействия выбранная дата в виджете вернётся на сегодняшний день.",
+                    color = palette.textSecondary,
+                    fontSize = 11.sp
+                )
 
                 HorizontalDivider(color = palette.divider)
 
