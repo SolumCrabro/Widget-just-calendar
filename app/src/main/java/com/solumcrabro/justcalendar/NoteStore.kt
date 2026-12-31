@@ -98,7 +98,9 @@ object NoteStore {
         } else {
             current + merged
         }
-        touchWidgetSelection(context)
+        if (merged.date == loadWidgetDate(context).toString()) {
+            touchWidgetSelection(context)
+        }
         save(context, updated)
         ReminderScheduler.schedule(context, merged)
         return updated
