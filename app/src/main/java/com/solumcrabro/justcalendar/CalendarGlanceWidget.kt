@@ -93,6 +93,7 @@ class ToggleNoteDoneAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val noteId = parameters[PARAM_NOTE_ID] ?: return
+        NoteStore.touchWidgetSelection(context)
         NoteStore.toggleDone(context, noteId)
         CalendarGlanceWidget().updateAll(context)
     }
@@ -105,6 +106,7 @@ class SelectFilterAction : ActionCallback {
         parameters: ActionParameters
     ) {
         val filter = parameters[PARAM_FILTER] ?: return
+        NoteStore.touchWidgetSelection(context)
         NoteStore.saveWidgetFilter(context, filter)
         CalendarGlanceWidget().updateAll(context)
     }
@@ -446,15 +448,8 @@ private fun CompactHorizontalWidget(
                     Column(
                         modifier = GlanceModifier
                             .defaultWeight()
-                            .then(
-                                if (isSelected) {
-                                    GlanceModifier
-                                        .background(ColorProvider(p.accent))
-                                        .cornerRadius(9.dp)
-                                } else {
-                                    GlanceModifier
-                                }
-                            )
+                            .background(ColorProvider(if (isSelected) p.accent else Color.Transparent))
+                            .cornerRadius(9.dp)
                             .clickable(
                                 actionRunCallback<SelectDateAction>(
                                     actionParametersOf(PARAM_DATE to date.toString())
@@ -1174,10 +1169,12 @@ private fun WidgetMultiWeekCalendar(
                                         isSelected -> GlanceModifier
                                             .background(ColorProvider(p.accent))
                                             .cornerRadius(9.dp)
-                                        isToday -> GlanceModifier.background(
-                                            ImageProvider(R.drawable.widget_today_ring)
-                                        )
+                                        isToday -> GlanceModifier
+                                            .background(ImageProvider(R.drawable.widget_today_ring))
+                                            .cornerRadius(9.dp)
                                         else -> GlanceModifier
+                                            .background(ColorProvider(Color.Transparent))
+                                            .cornerRadius(9.dp)
                                     }
                                 )
                                 .clickable(
@@ -1359,10 +1356,12 @@ private fun WidgetMonthCalendar(
                                             isSelected -> GlanceModifier
                                                 .background(ColorProvider(p.accent))
                                                 .cornerRadius(9.dp)
-                                            isToday -> GlanceModifier.background(
-                                                ImageProvider(R.drawable.widget_today_ring)
-                                            )
+                                            isToday -> GlanceModifier
+                                                .background(ImageProvider(R.drawable.widget_today_ring))
+                                                .cornerRadius(9.dp)
                                             else -> GlanceModifier
+                                                .background(ColorProvider(Color.Transparent))
+                                                .cornerRadius(9.dp)
                                         }
                                     )
                                     .clickable(

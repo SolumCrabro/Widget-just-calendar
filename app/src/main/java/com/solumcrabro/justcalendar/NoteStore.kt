@@ -25,8 +25,10 @@ object NoteStore {
     private const val KEY_EXPORT_CALENDAR_ID = "export_calendar_id"
     private const val KEY_WIDGET_DATE = "widget_selected_date"
     private const val KEY_WIDGET_DATE_SET_ON = "widget_selected_date_set_on"
+    private const val KEY_WIDGET_DATE_UPDATED_AT = "widget_selected_date_updated_at"
     private const val KEY_WIDGET_MONTH = "widget_month"
     private const val KEY_WIDGET_FILTER = "widget_filter"
+    const val WIDGET_AUTO_RETURN_MS = 2 * 60 * 1000L
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -96,6 +98,7 @@ object NoteStore {
         } else {
             current + merged
         }
+        touchWidgetSelection(context)
         save(context, updated)
         ReminderScheduler.schedule(context, merged)
         return updated
@@ -227,11 +230,25 @@ object NoteStore {
         saveSettings(context, loadSettings(context).copy(themeMode = mode))
     }
 
+    private fun isWidgetSelectionExpired(sp: SharedPreferences, today: LocalDate): Boolean {
+        val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
+        if (setOn != null && setOn != today.toString()) {
+            return true
+        }
+        val updatedAt = sp.getLong(KEY_WIDGET_DATE_UPDATED_AT, 0L)
+        if (updatedAt > 0L) {
+            val elapsed = System.currentTimeMillis() - updatedAt
+            if (elapsed >= WIDGET_AUTO_RETURN_MS || elapsed < 0L) {
+                return true
+            }
+        }
+        return false
+    }
+
     fun loadWidgetDate(context: Context): LocalDate {
         val sp = prefs(context)
         val today = LocalDate.now()
-        val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
-        if (setOn != null && setOn != today.toString()) {
+        if (isWidgetSelectionExpired(sp, today)) {
             return today
         }
         val raw = sp.getString(KEY_WIDGET_DATE, null)
@@ -240,18 +257,24 @@ object NoteStore {
     }
 
     fun saveWidgetDate(context: Context, date: LocalDate) {
-        prefs(context).edit()
+        val today = LocalDate.now()
+        val editor = prefs(context).edit()
             .putString(KEY_WIDGET_DATE, date.toString())
-            .putString(KEY_WIDGET_DATE_SET_ON, LocalDate.now().toString())
+            .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
             .putString(KEY_WIDGET_MONTH, YearMonth.from(date).toString())
-            .apply()
+        if (date == today) {
+            editor.remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
+            CalendarWidgetProvider.cancelAutoReturn(context)
+        } else {
+            editor.putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis()).apply()
+            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+        }
     }
 
     fun loadWidgetMonth(context: Context): YearMonth {
         val sp = prefs(context)
         val today = LocalDate.now()
-        val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
-        if (setOn != null && setOn != today.toString()) {
+        if (isWidgetSelectionExpired(sp, today)) {
             return YearMonth.from(today)
         }
         val raw = sp.getString(KEY_WIDGET_MONTH, null)
@@ -260,10 +283,59 @@ object NoteStore {
     }
 
     fun saveWidgetMonth(context: Context, month: YearMonth) {
-        prefs(context).edit()
+        val today = LocalDate.now()
+        val selectedDate = loadWidgetDate(context)
+        val needsAutoReturn = month != YearMonth.from(today) || selectedDate != today
+        val editor = prefs(context).edit()
+            .putString(KEY_WIDGET_DATE, selectedDate.toString())
             .putString(KEY_WIDGET_MONTH, month.toString())
-            .putString(KEY_WIDGET_DATE_SET_ON, LocalDate.now().toString())
+            .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
+        if (needsAutoReturn) {
+            editor.putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis()).apply()
+            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+        } else {
+            editor.remove(KEY_WIDGET_DATE_UPDATED_AT).apply()
+            CalendarWidgetProvider.cancelAutoReturn(context)
+        }
+    }
+
+    fun touchWidgetSelection(context: Context) {
+        val today = LocalDate.now()
+        if (loadWidgetDate(context) != today || loadWidgetMonth(context) != YearMonth.from(today)) {
+            prefs(context).edit()
+                .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
+                .putLong(KEY_WIDGET_DATE_UPDATED_AT, System.currentTimeMillis())
+                .apply()
+            CalendarWidgetProvider.scheduleAutoReturn(context, WIDGET_AUTO_RETURN_MS)
+        }
+    }
+
+    fun resetWidgetDateIfExpired(context: Context): Boolean {
+        val sp = prefs(context)
+        val today = LocalDate.now()
+        val todayMonth = YearMonth.from(today)
+        val setOn = sp.getString(KEY_WIDGET_DATE_SET_ON, null)
+        val updatedAt = sp.getLong(KEY_WIDGET_DATE_UPDATED_AT, 0L)
+        val now = System.currentTimeMillis()
+        val dateChanged = setOn != null && setOn != today.toString()
+        val timedOut = updatedAt > 0L && (now - updatedAt >= WIDGET_AUTO_RETURN_MS - 5_000L || now < updatedAt)
+        if (!dateChanged && !timedOut) return false
+
+        val storedDate = sp.getString(KEY_WIDGET_DATE, null)
+        val storedMonth = sp.getString(KEY_WIDGET_MONTH, null)
+        val hadNonTodaySelection =
+            (storedDate != null && storedDate != today.toString()) ||
+                (storedMonth != null && storedMonth != todayMonth.toString()) ||
+                updatedAt > 0L
+
+        sp.edit()
+            .putString(KEY_WIDGET_DATE, today.toString())
+            .putString(KEY_WIDGET_DATE_SET_ON, today.toString())
+            .putString(KEY_WIDGET_MONTH, todayMonth.toString())
+            .remove(KEY_WIDGET_DATE_UPDATED_AT)
             .apply()
+        CalendarWidgetProvider.cancelAutoReturn(context)
+        return hadNonTodaySelection
     }
 
     fun loadWidgetFilter(context: Context): String =
