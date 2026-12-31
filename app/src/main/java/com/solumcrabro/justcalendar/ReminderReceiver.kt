@@ -13,6 +13,11 @@ import androidx.core.content.ContextCompat
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == CalendarWidgetProvider.ACTION_AUTO_RETURN_TODAY) {
+            CalendarWidgetProvider.handleAutoReturnExpired(context, goAsync())
+            return
+        }
+
         val noteId = intent.getLongExtra(ReminderScheduler.EXTRA_NOTE_ID, -1L)
         if (noteId == -1L) return
 
