@@ -205,6 +205,9 @@ object NoteStore {
         val sp = prefs(context)
         val prevDelayMs = autoReturnDelayMs(sp)
         val newDelayMs = settings.widgetAutoReturn.delayMs
+        if (prevDelayMs != newDelayMs) {
+            resetWidgetDateIfExpired(context)
+        }
         sp.edit()
             .putString(KEY_THEME, settings.themeMode.key)
             .putString(KEY_ACCENT, settings.accent.key)
