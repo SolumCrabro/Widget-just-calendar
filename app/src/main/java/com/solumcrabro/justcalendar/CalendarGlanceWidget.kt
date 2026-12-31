@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val PARAM_DATE = ActionParameters.Key<String>("date")
-private val PARAM_MONTH_DELTA = ActionParameters.Key<Int>("month_delta")
+private val PARAM_TARGET_MONTH = ActionParameters.Key<String>("target_month")
 private val PARAM_NOTE_ID = ActionParameters.Key<Long>("note_id")
 private val PARAM_FILTER = ActionParameters.Key<String>("filter")
 
@@ -79,9 +79,9 @@ class ChangeMonthAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        val delta = parameters[PARAM_MONTH_DELTA] ?: return
-        val current = NoteStore.loadWidgetMonth(context)
-        NoteStore.saveWidgetMonth(context, current.plusMonths(delta.toLong()))
+        val raw = parameters[PARAM_TARGET_MONTH] ?: return
+        val target = runCatching { YearMonth.parse(raw) }.getOrNull() ?: return
+        NoteStore.saveWidgetMonth(context, target)
         CalendarGlanceWidget().updateAll(context)
     }
 }
@@ -1270,7 +1270,7 @@ private fun WidgetMonthCalendar(
                 modifier = GlanceModifier
                     .clickable(
                         actionRunCallback<ChangeMonthAction>(
-                            actionParametersOf(PARAM_MONTH_DELTA to -1)
+                            actionParametersOf(PARAM_TARGET_MONTH to state.currentMonth.minusMonths(1).toString())
                         )
                     )
                     .padding(horizontal = 5.dp)
@@ -1285,7 +1285,7 @@ private fun WidgetMonthCalendar(
                 modifier = GlanceModifier
                     .clickable(
                         actionRunCallback<ChangeMonthAction>(
-                            actionParametersOf(PARAM_MONTH_DELTA to 1)
+                            actionParametersOf(PARAM_TARGET_MONTH to state.currentMonth.plusMonths(1).toString())
                         )
                     )
                     .padding(horizontal = 5.dp)
